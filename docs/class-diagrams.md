@@ -19,6 +19,9 @@ classDiagram
         +finishWeek()
         +result() GameResult
     }
+    class GameParameters {
+        +WEEKS_PER_GAME int
+    }
     class Scenario {
         <<enumeration>>
         TIGHT
@@ -142,6 +145,10 @@ classDiagram
         +int stars
         +BigDecimal savingsPercentage
     }
+    Game ..> GameParameters : game duration
+    CreditAccount ..> GameParameters : valid weeks
+    ExpensePayment ..> GameParameters : valid weeks
+    ReturnCredit ..> GameParameters : valid weeks
     Game --> Scenario : selected
     Game --> Goal : selected
     Game --> GamePhase : current
