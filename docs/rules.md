@@ -10,9 +10,11 @@ Jar deposits and withdrawals accept nonnegative whole pesos. A withdrawal can eq
 
 | Scenario | Weekly allowance | Fixed expense in weeks 1 and 5 | Headphones | Sneakers | Class trip |
 |---|---:|---:|---:|---:|---:|
-| Tight (*Ajustado*) | COP 10,000 | COP 6,000 | COP 40,000 | COP 60,000 | COP 80,000 |
-| Medium (*Medio*) | COP 20,000 | COP 12,000 | COP 80,000 | COP 120,000 | COP 160,000 |
-| Comfortable (*Holgado*) | COP 40,000 | COP 24,000 | COP 160,000 | COP 240,000 | COP 320,000 |
+| Tight (*Ajustado*) | COP 10,000 | COP 6,000 | COP 30,000 | COP 36,000 | COP 42,000 |
+| Medium (*Medio*) | COP 20,000 | COP 12,000 | COP 60,000 | COP 72,000 | COP 84,000 |
+| Comfortable (*Holgado*) | COP 40,000 | COP 24,000 | COP 120,000 | COP 144,000 | COP 168,000 |
+
+The goal prices scale with each scenario. These values allow the highest goal to be reached with three stars in a reproducible game, while the outcome still depends on allocation and card order.
 
 The Normal deck contains one card per week. Shuffle it once at game start and do not repeat cards. Tests may supply a fixed order.
 
