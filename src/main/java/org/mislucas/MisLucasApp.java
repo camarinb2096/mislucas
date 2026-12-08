@@ -2,10 +2,12 @@ package org.mislucas;
 
 import javafx.application.Application;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import org.mislucas.controller.ScreenNavigator;
+import org.mislucas.controller.SetupController;
+import org.mislucas.view.PendingGameView;
+import org.mislucas.view.SetupView;
 
 /** Starts the Mis Lucas desktop application. */
 public class MisLucasApp extends Application {
@@ -15,12 +17,12 @@ public class MisLucasApp extends Application {
 
     @Override
     public void start(Stage stage) {
-        Label message = new Label("La interfaz de Mis Lucas está en desarrollo.");
-        StackPane root = new StackPane(message);
         stage.setTitle("Mis Lucas");
         Scene scene = new Scene(new StackPane(), 900, 600);
+        scene.getStylesheets().add(MisLucasApp.class.getResource("/styles/setup.css").toExternalForm());
         ScreenNavigator navigator = new ScreenNavigator(scene);
-        navigator.show(root);
+        SetupController controller = new SetupController(game -> navigator.show(new PendingGameView(game)));
+        navigator.show(new StackPane(new SetupView(controller)));
         stage.setScene(scene);
         stage.setMinWidth(640);
         stage.setMinHeight(480);

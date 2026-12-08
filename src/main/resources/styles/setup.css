@@ -1,0 +1,32 @@
+.root {
+    -fx-background-color: #f4f7f3;
+    -fx-font-family: "System";
+    -fx-font-size: 15px;
+    -fx-text-fill: #233830;
+}
+
+.setup {
+    -fx-background-color: white;
+    -fx-background-radius: 18px;
+    -fx-border-color: #dce8df;
+    -fx-border-radius: 18px;
+}
+
+.title {
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #176349;
+}
+
+.start-button {
+    -fx-background-color: #176349;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 10px 22px;
+}
+
+.button:focused, .combo-box:focused {
+    -fx-border-color: #f1a93b;
+    -fx-border-width: 2px;
+    -fx-border-radius: 4px;
+}
