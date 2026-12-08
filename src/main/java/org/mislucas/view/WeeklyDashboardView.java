@@ -54,9 +54,10 @@ public final class WeeklyDashboardView extends ScrollPane {
         content.getChildren().addAll(title, jars, target, progress, debt);
         switch (game.phase()) {
             case AWAITING_ALLOCATION -> content.getChildren().add(new IncomeAllocationView(
-                    game.scenario().getWeeklyAllowance(), allocation, this::refresh));
+                    "Mesada de esta semana para repartir", game.scenario().getWeeklyAllowance(), allocation,
+                    this::refresh));
             case AWAITING_OPPORTUNITY_ALLOCATION -> content.getChildren().add(new IncomeAllocationView(
-                    game.scenario().getCardAmount(CardKind.OPPORTUNITY), allocation,
+                    "Ingreso recibido por oportunidad para repartir", game.scenario().getCardAmount(CardKind.OPPORTUNITY), allocation,
                     this::refresh));
             default -> {
                 String message = switch (game.phase()) {

@@ -26,6 +26,10 @@
     -fx-text-fill: #a12828;
 }
 
+.allocation-hint {
+    -fx-font-size: 13px;
+}
+
 .setup {
     -fx-background-color: white;
     -fx-background-radius: 18px;

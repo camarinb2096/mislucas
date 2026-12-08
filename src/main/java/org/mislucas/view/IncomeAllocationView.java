@@ -23,26 +23,28 @@ public final class IncomeAllocationView extends VBox {
     /**
      * Creates a form bound to the current game's allocation phase.
      *
+     * @param incomeLabel describes the source of this income in Spanish
      * @param incomePesos income available to distribute
      * @param controller applies the allocation through the model
      * @param onSuccess refreshes the containing screen after a valid allocation
      */
-    public IncomeAllocationView(int incomePesos, AllocationController controller, Runnable onSuccess) {
+    public IncomeAllocationView(String incomeLabel, int incomePesos, AllocationController controller, Runnable onSuccess) {
         this.incomePesos = incomePesos;
         this.controller = controller;
         setSpacing(10);
         setPadding(new Insets(16));
         getStyleClass().add("allocation");
-        Label heading = new Label("Reparte tus ingresos: " + WeeklyDashboardView.formatPesos(incomePesos));
+        Label heading = new Label(incomeLabel + ": " + WeeklyDashboardView.formatPesos(incomePesos));
+        heading.setWrapText(true);
         heading.getStyleClass().add("section-title");
         Label help = new Label("Usa pesos enteros en cantidades de 1.000 y reparte todo el ingreso.");
         help.setWrapText(true);
         GridPane fields = new GridPane();
         fields.setHgap(12);
         fields.setVgap(8);
-        addField(fields, "Para gastar", spending, 0);
-        addField(fields, "Mi meta", goal, 1);
-        addField(fields, "Colchón", cushion, 2);
+        addField(fields, "Para gastar", "Para gastos y compras.", spending, 0);
+        addField(fields, "Mi meta", "Ahorro acumulado para tu objetivo elegido.", goal, 1);
+        addField(fields, "Colchón", "Reserva para emergencias.", cushion, 2);
         Consumer<TextField> listen = field -> field.textProperty().addListener((observable, oldValue, newValue) -> updateRemaining());
         listen.accept(spending);
         listen.accept(goal);
@@ -56,11 +58,15 @@ public final class IncomeAllocationView extends VBox {
         updateRemaining();
     }
 
-    private static void addField(GridPane fields, String name, TextField field, int row) {
+    private static void addField(GridPane fields, String name, String description, TextField field, int row) {
         Label label = new Label(name);
         label.setLabelFor(field);
-        field.setAccessibleText(name + " en pesos");
-        fields.add(label, 0, row);
+        Label hint = new Label(description);
+        hint.setWrapText(true);
+        hint.getStyleClass().add("allocation-hint");
+        field.setAccessibleText(name + " en pesos. " + description);
+        VBox fieldDescription = new VBox(2, label, hint);
+        fields.add(fieldDescription, 0, row);
         fields.add(field, 1, row);
     }
 
