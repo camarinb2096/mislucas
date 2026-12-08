@@ -29,7 +29,7 @@ class GameOutcomeTest {
     @Test
     void losesWhenGoalIsBelowTheTargetDespitePositiveNetBalance() {
         GameResult result = GameOutcome.calculate(Scenario.TIGHT, Goal.HEADPHONES, new Money(8_000),
-                new Money(39_999), new Money(10_000), new Money(0), 90_000, false);
+                new Money(29_999), new Money(10_000), new Money(0), 90_000, false);
 
         assertTrue(result.netBalancePesos() > 0);
         assertFalse(result.goalMet());
@@ -42,7 +42,7 @@ class GameOutcomeTest {
     void awardsStarsForAnExactGoalUsingTheCushionThresholdAndPaymentHistory(
             int cushion, boolean usedGoal, int expectedStars) {
         GameResult result = GameOutcome.calculate(Scenario.TIGHT, Goal.HEADPHONES, new Money(0),
-                new Money(40_000), new Money(cushion), new Money(0), 90_000, usedGoal);
+                new Money(30_000), new Money(cushion), new Money(0), 90_000, usedGoal);
 
         assertTrue(result.goalMet());
         assertTrue(result.victory());
@@ -55,5 +55,22 @@ class GameOutcomeTest {
                 new Money(40_000), new Money(10_000), new Money(0), 90_400, false);
 
         assertEquals(new BigDecimal("55.31"), result.savingsPercentage());
+    }
+
+    @Test
+    void requiresTheExactTargetForEveryGoalInEveryScenario() {
+        for (Scenario scenario : Scenario.values()) {
+            for (Goal goal : Goal.values()) {
+                int target = goal.getPrice(scenario);
+                Money cushion = new Money(scenario.getWeeklyAllowance());
+                GameResult below = GameOutcome.calculate(scenario, goal, new Money(0),
+                        new Money(target - 1), cushion, new Money(0), 360_000, false);
+                GameResult exact = GameOutcome.calculate(scenario, goal, new Money(0),
+                        new Money(target), cushion, new Money(0), 360_000, false);
+                assertFalse(below.victory(), scenario + " " + goal);
+                assertTrue(exact.victory(), scenario + " " + goal);
+                assertEquals(3, exact.stars(), scenario + " " + goal);
+            }
+        }
     }
 }

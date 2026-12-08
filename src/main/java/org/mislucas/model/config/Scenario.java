@@ -19,15 +19,15 @@ import org.mislucas.model.events.CardType;
 public enum Scenario {
     /** Tight (<i>Ajustado</i>). */
     TIGHT("Tight", "Ajustado", 10_000, 6_000,
-            new int[] {40_000, 60_000, 80_000},
+            new int[] {30_000, 36_000, 42_000},
             new int[] {5_000, 6_000, 10_000, 8_000, 8_000, 10_000, 10_000, 0}),
     /** Medium (<i>Medio</i>). */
     MEDIUM("Medium", "Medio", 20_000, 12_000,
-            new int[] {80_000, 120_000, 160_000},
+            new int[] {60_000, 72_000, 84_000},
             new int[] {10_000, 12_000, 20_000, 16_000, 16_000, 20_000, 20_000, 0}),
     /** Comfortable (<i>Holgado</i>). */
     COMFORTABLE("Comfortable", "Holgado", 40_000, 24_000,
-            new int[] {160_000, 240_000, 320_000},
+            new int[] {120_000, 144_000, 168_000},
             new int[] {20_000, 24_000, 40_000, 32_000, 32_000, 40_000, 40_000, 0});
 
     /** The scenario name in English. */

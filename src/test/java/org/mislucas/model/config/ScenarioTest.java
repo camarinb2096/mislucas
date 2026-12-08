@@ -31,15 +31,15 @@ class ScenarioTest {
     @Test
     void exposesGoalPricesForEachScenario() {
         assertAll(
-                () -> assertEquals(40_000, Goal.HEADPHONES.getPrice(Scenario.TIGHT)),
-                () -> assertEquals(60_000, Goal.SNEAKERS.getPrice(Scenario.TIGHT)),
-                () -> assertEquals(80_000, Goal.CLASS_TRIP.getPrice(Scenario.TIGHT)),
-                () -> assertEquals(80_000, Goal.HEADPHONES.getPrice(Scenario.MEDIUM)),
-                () -> assertEquals(120_000, Goal.SNEAKERS.getPrice(Scenario.MEDIUM)),
-                () -> assertEquals(160_000, Goal.CLASS_TRIP.getPrice(Scenario.MEDIUM)),
-                () -> assertEquals(160_000, Goal.HEADPHONES.getPrice(Scenario.COMFORTABLE)),
-                () -> assertEquals(240_000, Goal.SNEAKERS.getPrice(Scenario.COMFORTABLE)),
-                () -> assertEquals(320_000, Goal.CLASS_TRIP.getPrice(Scenario.COMFORTABLE)));
+                () -> assertEquals(30_000, Goal.HEADPHONES.getPrice(Scenario.TIGHT)),
+                () -> assertEquals(36_000, Goal.SNEAKERS.getPrice(Scenario.TIGHT)),
+                () -> assertEquals(42_000, Goal.CLASS_TRIP.getPrice(Scenario.TIGHT)),
+                () -> assertEquals(60_000, Goal.HEADPHONES.getPrice(Scenario.MEDIUM)),
+                () -> assertEquals(72_000, Goal.SNEAKERS.getPrice(Scenario.MEDIUM)),
+                () -> assertEquals(84_000, Goal.CLASS_TRIP.getPrice(Scenario.MEDIUM)),
+                () -> assertEquals(120_000, Goal.HEADPHONES.getPrice(Scenario.COMFORTABLE)),
+                () -> assertEquals(144_000, Goal.SNEAKERS.getPrice(Scenario.COMFORTABLE)),
+                () -> assertEquals(168_000, Goal.CLASS_TRIP.getPrice(Scenario.COMFORTABLE)));
     }
 
     @Test
