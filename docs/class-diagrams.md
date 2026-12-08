@@ -15,6 +15,9 @@ classDiagram
         +collectInstallments() Money
         +chargeFixedExpense() MandatoryPayment
         +revealCard() Card
+        +decideWant(boolean) boolean
+        +payMandatoryCard() MandatoryPayment
+        +allocateOpportunity(Money, Money, Money)
         +financeShortfall(CreditPlan) Debt
         +finishWeek()
         +result() GameResult
@@ -41,8 +44,12 @@ classDiagram
         <<enumeration>>
         AWAITING_ALLOCATION
         AWAITING_INSTALLMENTS
+        AWAITING_FIXED_EXPENSE
         AWAITING_FINANCING
         AWAITING_CARD
+        AWAITING_WANT_DECISION
+        AWAITING_MANDATORY_PAYMENT
+        AWAITING_OPPORTUNITY_ALLOCATION
         AWAITING_WEEK_END
         FINISHED
     }
@@ -131,7 +138,7 @@ classDiagram
         +total() Money
     }
     class GameOutcome {
-        +calculate() GameResult
+        +calculate(Scenario, Goal, Money, Money, Money, Money, long, boolean) GameResult$
     }
     class GameResult {
         <<record>>
@@ -159,7 +166,10 @@ classDiagram
     Game --> CreditAccount : owns
     Game --> ReturnCredit : delegates
     Game ..> GameOutcome : calculates
-    Game --> GameResult : final result
+    Game --> "0..1" GameResult : final result
+    Scenario --> Goal : goal prices
+    Scenario --> CardKind : card amounts
+    Goal ..> Scenario : price
     Jar --> JarType
     Jar --> Money
     Card --> CardKind
@@ -172,13 +182,15 @@ classDiagram
     CreditAccount *-- "0..*" Debt
     Debt *-- "1..2" Installment
     Debt --> CreditPlan
+    Debt --> Money
     Installment --> Money
+    MandatoryPayment --> Money
     ReturnCredit --> Jar
     GameOutcome ..> GameResult : creates
     GameResult --> Money
 ```
 
-`GamePhase` lists representative states. `GameOutcome.calculate` omits arguments for readability.
+The diagram includes the static outcome calculation.
 
 ## JavaFX views and controllers
 
@@ -236,6 +248,23 @@ classDiagram
     class GameResult {
         <<record>>
     }
+    class Application {
+        <<JavaFX>>
+    }
+    class VBox {
+        <<JavaFX>>
+    }
+    class BorderPane {
+        <<JavaFX>>
+    }
+    class ScrollPane {
+        <<JavaFX>>
+    }
+    Application <|-- MisLucasApp
+    VBox <|-- SetupView
+    VBox <|-- IncomeAllocationView
+    BorderPane <|-- WeeklyDashboardView
+    ScrollPane <|-- GameResultView
     MisLucasApp --> ScreenNavigator : navigates
     MisLucasApp ..> SetupView : creates
     MisLucasApp ..> WeeklyDashboardView : creates
@@ -252,6 +281,8 @@ classDiagram
     GameResultView ..> ResultPresenter : creates
     GameResultView ..> Game : reads outcome
     ResultPresenter --> GameResult : formats
+    ResultPresenter --> Goal : selected goal
+    ResultPresenter --> Scenario : selected scenario
 ```
 
 The dashboard receives callbacks for the final result and for returning to setup after the player confirms a restart. `Game` owns the game state and financial rules.
