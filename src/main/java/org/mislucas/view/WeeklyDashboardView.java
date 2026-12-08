@@ -3,6 +3,7 @@ package org.mislucas.view;
 import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.function.Consumer;
 import javafx.geometry.Insets;
 import javafx.scene.control.Label;
 import javafx.scene.control.Button;
@@ -24,22 +25,28 @@ public final class WeeklyDashboardView extends ScrollPane {
     private final Game game;
     private final AllocationController allocation;
     private final WeeklyActionsController actions;
-    private final VBox content = new VBox(16);
+    private final Consumer<Game> onFinished;
+    private final VBox content = new VBox(7);
     private final Label error = new Label();
 
     /**
      * Creates the dashboard for the existing game.
      *
      * @param game the active game from setup
+     * @param onFinished receives the completed game after the weekly summary
      */
-    public WeeklyDashboardView(Game game) {
+    public WeeklyDashboardView(Game game, Consumer<Game> onFinished) {
         this.game = Objects.requireNonNull(game, "game");
+        this.onFinished = Objects.requireNonNull(onFinished, "onFinished");
         allocation = new AllocationController(game);
         actions = new WeeklyActionsController(game);
-        content.setPadding(new Insets(24));
+        content.setPadding(new Insets(16));
         content.getStyleClass().add("dashboard");
         setFitToWidth(true);
+        setHbarPolicy(ScrollBarPolicy.NEVER);
         setContent(content);
+        error.visibleProperty().bind(error.textProperty().isNotEmpty());
+        error.managedProperty().bind(error.visibleProperty());
         refresh();
     }
 
@@ -48,7 +55,7 @@ public final class WeeklyDashboardView extends ScrollPane {
         content.getChildren().clear();
         Label title = new Label(actions.summaryWeek() == 0 ? "Semana " + game.week() + " de 8"
                 : "Resumen de la semana " + actions.summaryWeek());
-        title.getStyleClass().add("title");
+        title.getStyleClass().add("dashboard-title");
         HBox jars = new HBox(12);
         jars.getChildren().addAll(jar("Para gastar", JarType.SPENDING), jar("Mi meta", JarType.GOAL),
                 jar("Colchón", JarType.CUSHION));
@@ -97,7 +104,7 @@ public final class WeeklyDashboardView extends ScrollPane {
             }
             case AWAITING_FINANCING -> showFinancing();
             case AWAITING_WEEK_END -> action("Terminar semana", actions::finishWeek);
-            case FINISHED -> content.getChildren().add(new Label("Partida terminada. El resultado estará disponible próximamente."));
+            case FINISHED -> onFinished.accept(game);
         }
     }
 
@@ -139,7 +146,7 @@ public final class WeeklyDashboardView extends ScrollPane {
         Label label = new Label(name);
         Label amount = new Label(formatPesos(game.balance(type).pesos()));
         amount.getStyleClass().add("jar-amount");
-        VBox jar = new VBox(8, label, amount);
+        VBox jar = new VBox(4, label, amount);
         jar.getStyleClass().add("jar-card");
         jar.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(jar, Priority.ALWAYS);

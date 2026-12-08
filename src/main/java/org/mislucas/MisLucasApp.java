@@ -8,9 +8,12 @@ import org.mislucas.controller.ScreenNavigator;
 import org.mislucas.controller.SetupController;
 import org.mislucas.view.WeeklyDashboardView;
 import org.mislucas.view.SetupView;
+import org.mislucas.view.GameResultView;
+import org.mislucas.model.game.Game;
 
 /** Starts the Mis Lucas desktop application. */
 public class MisLucasApp extends Application {
+    private ScreenNavigator navigator;
     /** Creates the desktop application. */
     public MisLucasApp() {
     }
@@ -20,13 +23,25 @@ public class MisLucasApp extends Application {
         stage.setTitle("Mis Lucas");
         Scene scene = new Scene(new StackPane(), 900, 600);
         scene.getStylesheets().add(MisLucasApp.class.getResource("/styles/setup.css").toExternalForm());
-        ScreenNavigator navigator = new ScreenNavigator(scene);
-        SetupController controller = new SetupController(game -> navigator.show(new WeeklyDashboardView(game)));
-        navigator.show(new StackPane(new SetupView(controller)));
+        navigator = new ScreenNavigator(scene);
+        showSetup();
         stage.setScene(scene);
         stage.setMinWidth(640);
         stage.setMinHeight(480);
         stage.show();
+    }
+
+    private void showSetup() {
+        SetupController controller = new SetupController(this::showGame);
+        navigator.show(new StackPane(new SetupView(controller)));
+    }
+
+    private void showGame(Game game) {
+        navigator.show(new WeeklyDashboardView(game, this::showResult));
+    }
+
+    private void showResult(Game game) {
+        navigator.show(new GameResultView(game, this::showSetup));
     }
 
     /**
