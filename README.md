@@ -86,6 +86,15 @@ Install JDK 21 and Maven 3.6.3 or newer, and ensure `JAVA_HOME` points to the JD
 mvn test             # Compile and run the JUnit 5 tests
 mvn clean test       # Repeat the verification from a clean build
 mvn javadoc:javadoc  # Generate documentation in target/site/apidocs
+mvn javafx:run       # Launch the desktop application
 ```
 
 Production code belongs in `src/main/java` and tests in `src/test/java`.
+
+The desktop entry point is `org.mislucas.MisLucasApp`. JavaFX dependencies are
+resolved by Maven on the first run. `ScreenNavigator.show(Parent)` replaces the
+current screen within the existing scene. The setup controller will create one
+`Game` and pass it to the weekly controller, which will pass its `GameResult`
+to the result screen. The allocation component will accept the available
+income and submit three whole-peso amounts to its controller. The controller
+will call the model's allocation method and display validation errors.
