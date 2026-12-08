@@ -4,14 +4,20 @@ import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Consumer;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Alert;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.scene.layout.BorderPane;
 import org.mislucas.controller.AllocationController;
 import org.mislucas.controller.WeeklyActionsController;
 import org.mislucas.model.events.Card;
@@ -21,30 +27,45 @@ import org.mislucas.model.game.JarType;
 import org.mislucas.model.rules.CreditPlan;
 
 /** Displays the active game's weekly balances and income allocation. */
-public final class WeeklyDashboardView extends ScrollPane {
+public final class WeeklyDashboardView extends BorderPane {
     private final Game game;
     private final AllocationController allocation;
     private final WeeklyActionsController actions;
     private final Consumer<Game> onFinished;
+    private final Runnable onRestart;
     private final VBox content = new VBox(7);
     private final Label error = new Label();
+    private final Label title = new Label();
 
     /**
      * Creates the dashboard for the existing game.
      *
      * @param game the active game from setup
      * @param onFinished receives the completed game after the weekly summary
+     * @param onRestart returns to setup after discarding the current game
      */
-    public WeeklyDashboardView(Game game, Consumer<Game> onFinished) {
+    public WeeklyDashboardView(Game game, Consumer<Game> onFinished, Runnable onRestart) {
         this.game = Objects.requireNonNull(game, "game");
         this.onFinished = Objects.requireNonNull(onFinished, "onFinished");
+        this.onRestart = Objects.requireNonNull(onRestart, "onRestart");
         allocation = new AllocationController(game);
         actions = new WeeklyActionsController(game);
-        content.setPadding(new Insets(16));
+        content.setPadding(new Insets(0, 16, 16, 16));
         content.getStyleClass().add("dashboard");
-        setFitToWidth(true);
-        setHbarPolicy(ScrollBarPolicy.NEVER);
-        setContent(content);
+        getStyleClass().add("dashboard");
+        title.getStyleClass().add("dashboard-title");
+        Button restart = new Button("Reiniciar partida");
+        restart.setOnAction(event -> confirmRestart());
+        HBox header = new HBox(12, title, restart);
+        header.setPadding(new Insets(12, 16, 7, 16));
+        header.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(title, Priority.ALWAYS);
+        title.setMaxWidth(Double.MAX_VALUE);
+        setTop(header);
+        ScrollPane scroll = new ScrollPane(content);
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        setCenter(scroll);
         error.visibleProperty().bind(error.textProperty().isNotEmpty());
         error.managedProperty().bind(error.visibleProperty());
         refresh();
@@ -53,9 +74,8 @@ public final class WeeklyDashboardView extends ScrollPane {
     /** Rebuilds the dashboard from the current game state. */
     public void refresh() {
         content.getChildren().clear();
-        Label title = new Label(actions.summaryWeek() == 0 ? "Semana " + game.week() + " de 8"
+        title.setText(actions.summaryWeek() == 0 ? "Semana " + game.week() + " de 8"
                 : "Resumen de la semana " + actions.summaryWeek());
-        title.getStyleClass().add("dashboard-title");
         HBox jars = new HBox(12);
         jars.getChildren().addAll(jar("Para gastar", JarType.SPENDING), jar("Mi meta", JarType.GOAL),
                 jar("Colchón", JarType.CUSHION));
@@ -66,7 +86,7 @@ public final class WeeklyDashboardView extends ScrollPane {
         ProgressBar progress = new ProgressBar(Math.min(1.0, (double) balance / price));
         progress.setMaxWidth(Double.MAX_VALUE);
         Label debt = new Label("Deuda pendiente: " + formatPesos(game.outstandingDebt().pesos()));
-        content.getChildren().addAll(title, jars, target, progress, debt);
+        content.getChildren().addAll(jars, target, progress, debt);
         if (!actions.feedback().isEmpty()) {
             Label feedback = new Label(actions.feedback());
             feedback.setWrapText(true);
@@ -105,6 +125,28 @@ public final class WeeklyDashboardView extends ScrollPane {
             case AWAITING_FINANCING -> showFinancing();
             case AWAITING_WEEK_END -> action("Terminar semana", actions::finishWeek);
             case FINISHED -> onFinished.accept(game);
+        }
+    }
+
+    private void confirmRestart() {
+        ButtonType confirm = new ButtonType("Reiniciar", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancel = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert dialog = new Alert(Alert.AlertType.CONFIRMATION,
+                "Se perderá el progreso de esta partida. ¿Quieres volver a configurar el juego?",
+                cancel, confirm);
+        dialog.setTitle("Reiniciar partida");
+        dialog.setHeaderText("¿Reiniciar la partida?");
+        if (getScene() != null && getScene().getWindow() != null) {
+            dialog.initOwner(getScene().getWindow());
+        }
+        Button confirmButton = (Button) dialog.getDialogPane().lookupButton(confirm);
+        Button cancelButton = (Button) dialog.getDialogPane().lookupButton(cancel);
+        confirmButton.setDefaultButton(false);
+        cancelButton.setDefaultButton(true);
+        cancelButton.setCancelButton(true);
+        dialog.setOnShown(event -> Platform.runLater(cancelButton::requestFocus));
+        if (dialog.showAndWait().orElse(cancel) == confirm) {
+            onRestart.run();
         }
     }
 
