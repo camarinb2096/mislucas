@@ -5,21 +5,27 @@ import java.util.Locale;
 import java.util.Objects;
 import javafx.geometry.Insets;
 import javafx.scene.control.Label;
+import javafx.scene.control.Button;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import org.mislucas.controller.AllocationController;
+import org.mislucas.controller.WeeklyActionsController;
+import org.mislucas.model.events.Card;
 import org.mislucas.model.events.CardKind;
 import org.mislucas.model.game.Game;
 import org.mislucas.model.game.JarType;
+import org.mislucas.model.rules.CreditPlan;
 
 /** Displays the active game's weekly balances and income allocation. */
 public final class WeeklyDashboardView extends ScrollPane {
     private final Game game;
     private final AllocationController allocation;
+    private final WeeklyActionsController actions;
     private final VBox content = new VBox(16);
+    private final Label error = new Label();
 
     /**
      * Creates the dashboard for the existing game.
@@ -29,6 +35,7 @@ public final class WeeklyDashboardView extends ScrollPane {
     public WeeklyDashboardView(Game game) {
         this.game = Objects.requireNonNull(game, "game");
         allocation = new AllocationController(game);
+        actions = new WeeklyActionsController(game);
         content.setPadding(new Insets(24));
         content.getStyleClass().add("dashboard");
         setFitToWidth(true);
@@ -39,7 +46,8 @@ public final class WeeklyDashboardView extends ScrollPane {
     /** Rebuilds the dashboard from the current game state. */
     public void refresh() {
         content.getChildren().clear();
-        Label title = new Label("Semana " + game.week() + " de 8");
+        Label title = new Label(actions.summaryWeek() == 0 ? "Semana " + game.week() + " de 8"
+                : "Resumen de la semana " + actions.summaryWeek());
         title.getStyleClass().add("title");
         HBox jars = new HBox(12);
         jars.getChildren().addAll(jar("Para gastar", JarType.SPENDING), jar("Mi meta", JarType.GOAL),
@@ -52,6 +60,18 @@ public final class WeeklyDashboardView extends ScrollPane {
         progress.setMaxWidth(Double.MAX_VALUE);
         Label debt = new Label("Deuda pendiente: " + formatPesos(game.outstandingDebt().pesos()));
         content.getChildren().addAll(title, jars, target, progress, debt);
+        if (!actions.feedback().isEmpty()) {
+            Label feedback = new Label(actions.feedback());
+            feedback.setWrapText(true);
+            content.getChildren().add(feedback);
+        }
+        error.setWrapText(true);
+        error.getStyleClass().setAll("feedback");
+        content.getChildren().add(error);
+        if (actions.summaryWeek() != 0) {
+            action("Continuar", actions::acknowledgeSummary);
+            return;
+        }
         switch (game.phase()) {
             case AWAITING_ALLOCATION -> content.getChildren().add(new IncomeAllocationView(
                     "Mesada de esta semana para repartir", game.scenario().getWeeklyAllowance(), allocation,
@@ -59,18 +79,60 @@ public final class WeeklyDashboardView extends ScrollPane {
             case AWAITING_OPPORTUNITY_ALLOCATION -> content.getChildren().add(new IncomeAllocationView(
                     "Ingreso recibido por oportunidad para repartir", game.scenario().getCardAmount(CardKind.OPPORTUNITY), allocation,
                     this::refresh));
-            default -> {
-                String message = switch (game.phase()) {
-                    case AWAITING_INSTALLMENTS -> "Reparto confirmado. Sigue el cobro de las cuotas pendientes.";
-                    case AWAITING_FIXED_EXPENSE -> "Reparto confirmado. Sigue el pago del gasto fijo.";
-                    case AWAITING_CARD -> "Reparto confirmado. Sigue descubrir la tarjeta de esta semana.";
-                    default -> "Continúa con la siguiente acción de la partida.";
-                };
-                Label next = new Label(message + " Esta acción estará disponible próximamente.");
-                next.setWrapText(true);
-                content.getChildren().add(next);
+            case AWAITING_INSTALLMENTS -> action("Pagar cuotas pendientes", actions::collectInstallments);
+            case AWAITING_FIXED_EXPENSE -> {
+                content.getChildren().add(new Label("Gasto fijo de esta semana: "
+                        + formatPesos(game.scenario().getFixedExpense())));
+                action("Pagar gasto fijo", actions::chargeFixedExpense);
             }
+            case AWAITING_CARD -> action("Descubrir tarjeta", actions::revealCard);
+            case AWAITING_WANT_DECISION -> {
+                showCard();
+                action("Comprar", () -> actions.decideWant(true));
+                action("No comprar", () -> actions.decideWant(false));
+            }
+            case AWAITING_MANDATORY_PAYMENT -> {
+                showCard();
+                action("Pagar gasto", actions::payMandatoryCard);
+            }
+            case AWAITING_FINANCING -> showFinancing();
+            case AWAITING_WEEK_END -> action("Terminar semana", actions::finishWeek);
+            case FINISHED -> content.getChildren().add(new Label("Partida terminada. El resultado estará disponible próximamente."));
         }
+    }
+
+    private void showCard() {
+        Card card = actions.card();
+        Label details = new Label("Tarjeta: " + card.getKind().getDisplayName()
+                + " · Valor: " + formatPesos(card.getAmount()));
+        details.setWrapText(true);
+        content.getChildren().add(details);
+    }
+
+    private void showFinancing() {
+        Label explanation = new Label("Faltan " + formatPesos(actions.shortfall().pesos())
+                + ". Elige cómo financiarlo. Una cuota no tiene interés y vence la próxima semana. "
+                + "Dos cuotas tienen 10 % de interés total y vencen en las dos semanas siguientes.");
+        explanation.setWrapText(true);
+        content.getChildren().add(explanation);
+        action("Una cuota sin interés", () -> actions.finance(CreditPlan.ONE_INSTALLMENT));
+        action("Dos cuotas con interés", () -> actions.finance(CreditPlan.TWO_INSTALLMENTS));
+    }
+
+    private void action(String label, Runnable callback) {
+        Button button = new Button(label);
+        button.getStyleClass().add("start-button");
+        button.setOnAction(event -> {
+            try {
+                callback.run();
+            } catch (IllegalStateException | IllegalArgumentException | ArithmeticException exception) {
+                error.setText("No se pudo completar la acción. Revisa el estado de la partida e intenta de nuevo.");
+                return;
+            }
+            error.setText("");
+            refresh();
+        });
+        content.getChildren().add(button);
     }
 
     private VBox jar(String name, JarType type) {
