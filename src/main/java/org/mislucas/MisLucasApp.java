@@ -6,7 +6,7 @@ import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import org.mislucas.controller.ScreenNavigator;
 import org.mislucas.controller.SetupController;
-import org.mislucas.view.PendingGameView;
+import org.mislucas.view.WeeklyDashboardView;
 import org.mislucas.view.SetupView;
 
 /** Starts the Mis Lucas desktop application. */
@@ -21,7 +21,7 @@ public class MisLucasApp extends Application {
         Scene scene = new Scene(new StackPane(), 900, 600);
         scene.getStylesheets().add(MisLucasApp.class.getResource("/styles/setup.css").toExternalForm());
         ScreenNavigator navigator = new ScreenNavigator(scene);
-        SetupController controller = new SetupController(game -> navigator.show(new PendingGameView(game)));
+        SetupController controller = new SetupController(game -> navigator.show(new WeeklyDashboardView(game)));
         navigator.show(new StackPane(new SetupView(controller)));
         stage.setScene(scene);
         stage.setMinWidth(640);
