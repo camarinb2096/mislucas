@@ -3,6 +3,7 @@ package org.mislucas.view;
 import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.function.Consumer;
 import javafx.geometry.Insets;
 import javafx.scene.control.Label;
 import javafx.scene.control.Button;
@@ -24,6 +25,7 @@ public final class WeeklyDashboardView extends ScrollPane {
     private final Game game;
     private final AllocationController allocation;
     private final WeeklyActionsController actions;
+    private final Consumer<Game> onFinished;
     private final VBox content = new VBox(16);
     private final Label error = new Label();
 
@@ -31,9 +33,11 @@ public final class WeeklyDashboardView extends ScrollPane {
      * Creates the dashboard for the existing game.
      *
      * @param game the active game from setup
+     * @param onFinished receives the completed game after the weekly summary
      */
-    public WeeklyDashboardView(Game game) {
+    public WeeklyDashboardView(Game game, Consumer<Game> onFinished) {
         this.game = Objects.requireNonNull(game, "game");
+        this.onFinished = Objects.requireNonNull(onFinished, "onFinished");
         allocation = new AllocationController(game);
         actions = new WeeklyActionsController(game);
         content.setPadding(new Insets(24));
@@ -97,7 +101,7 @@ public final class WeeklyDashboardView extends ScrollPane {
             }
             case AWAITING_FINANCING -> showFinancing();
             case AWAITING_WEEK_END -> action("Terminar semana", actions::finishWeek);
-            case FINISHED -> content.getChildren().add(new Label("Partida terminada. El resultado estará disponible próximamente."));
+            case FINISHED -> onFinished.accept(game);
         }
     }
 
