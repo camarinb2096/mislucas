@@ -37,7 +37,7 @@ public class MisLucasApp extends Application {
     }
 
     private void showGame(Game game) {
-        navigator.show(new WeeklyDashboardView(game, this::showResult));
+        navigator.show(new WeeklyDashboardView(game, this::showResult, this::showSetup));
     }
 
     private void showResult(Game game) {
