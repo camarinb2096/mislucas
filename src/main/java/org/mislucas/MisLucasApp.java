@@ -9,6 +9,7 @@ import org.mislucas.controller.SetupController;
 import org.mislucas.view.WeeklyDashboardView;
 import org.mislucas.view.SetupView;
 import org.mislucas.view.GameResultView;
+import org.mislucas.view.WelcomeView;
 import org.mislucas.model.game.Game;
 
 /** Starts the Mis Lucas desktop application. */
@@ -24,7 +25,7 @@ public class MisLucasApp extends Application {
         Scene scene = new Scene(new StackPane(), 900, 600);
         scene.getStylesheets().add(MisLucasApp.class.getResource("/styles/setup.css").toExternalForm());
         navigator = new ScreenNavigator(scene);
-        showSetup();
+        navigator.show(new WelcomeView(this::showSetup));
         stage.setScene(scene);
         stage.setMinWidth(640);
         stage.setMinHeight(480);

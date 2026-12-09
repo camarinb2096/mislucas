@@ -22,6 +22,7 @@ import org.mislucas.controller.AllocationController;
 import org.mislucas.controller.WeeklyActionsController;
 import org.mislucas.model.events.Card;
 import org.mislucas.model.events.CardKind;
+import org.mislucas.model.events.CardType;
 import org.mislucas.model.game.Game;
 import org.mislucas.model.game.JarType;
 import org.mislucas.model.rules.CreditPlan;
@@ -86,10 +87,19 @@ public final class WeeklyDashboardView extends BorderPane {
         ProgressBar progress = new ProgressBar(Math.min(1.0, (double) balance / price));
         progress.setMaxWidth(Double.MAX_VALUE);
         Label debt = new Label("Deuda pendiente: " + formatPesos(game.outstandingDebt().pesos()));
+        if (game.outstandingDebt().pesos() > 0) {
+            debt.setText("Advertencia: tienes una deuda pendiente de "
+                    + formatPesos(game.outstandingDebt().pesos()) + ". Deberás pagar las cuotas.");
+            debt.getStyleClass().add("financial-warning");
+            debt.setWrapText(true);
+        }
         content.getChildren().addAll(jars, target, progress, debt);
         if (!actions.feedback().isEmpty()) {
             Label feedback = new Label(actions.feedback());
             feedback.setWrapText(true);
+            if (actions.card() != null && actions.card().getType() == CardType.EMERGENCY) {
+                feedback.getStyleClass().add("financial-warning");
+            }
             content.getChildren().add(feedback);
         }
         error.setWrapText(true);
@@ -152,17 +162,23 @@ public final class WeeklyDashboardView extends BorderPane {
 
     private void showCard() {
         Card card = actions.card();
-        Label details = new Label("Tarjeta: " + card.getKind().getDisplayName()
-                + " · Valor: " + formatPesos(card.getAmount()));
+        boolean emergency = card.getType() == CardType.EMERGENCY;
+        Label details = new Label((emergency ? "¡Emergencia! Gasto obligatorio: " : "Tarjeta: ")
+                + card.getKind().getDisplayName() + " · Valor: " + formatPesos(card.getAmount())
+                + (emergency ? ". Se usará primero tu Colchón, luego Para gastar y Mi meta." : ""));
         details.setWrapText(true);
+        if (emergency) {
+            details.getStyleClass().add("financial-alert");
+        }
         content.getChildren().add(details);
     }
 
     private void showFinancing() {
-        Label explanation = new Label("Faltan " + formatPesos(actions.shortfall().pesos())
+        Label explanation = new Label("Atención: faltan " + formatPesos(actions.shortfall().pesos())
                 + ". Elige cómo financiarlo. Una cuota no tiene interés y vence la próxima semana. "
                 + "Dos cuotas tienen 10 % de interés total y vencen en las dos semanas siguientes.");
         explanation.setWrapText(true);
+        explanation.getStyleClass().add("financial-alert");
         content.getChildren().add(explanation);
         action("Una cuota sin interés", () -> actions.finance(CreditPlan.ONE_INSTALLMENT));
         action("Dos cuotas con interés", () -> actions.finance(CreditPlan.TWO_INSTALLMENTS));

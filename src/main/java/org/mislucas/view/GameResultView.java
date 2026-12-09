@@ -43,12 +43,29 @@ public final class GameResultView extends ScrollPane {
         row(details, 7, "Estrellas", result.stars());
         row(details, 8, "Porcentaje de ahorro", result.savings());
         row(details, 9, "Rendimientos recibidos", result.returns());
+        VBox alerts = new VBox(8);
+        if (game.result().remainingDebtPesos() < 0) {
+            Label debtWarning = warning("Advertencia: deuda restante " + result.debt()
+                    + ". La deuda se muestra por separado de tus frascos.");
+            alerts.getChildren().add(debtWarning);
+        }
+        if (game.result().netBalancePesos() < 0) {
+            alerts.getChildren().add(warning("Saldo neto negativo: " + result.netBalance()
+                    + ". La deuda restante supera el dinero disponible."));
+        }
         Button restart = new Button("Nueva partida");
         restart.getStyleClass().add("start-button");
         restart.setOnAction(event -> onRestart.run());
-        content.getChildren().addAll(heading, description, details, restart);
+        content.getChildren().addAll(heading, description, alerts, details, restart);
         setFitToWidth(true);
         setContent(content);
+    }
+
+    private static Label warning(String text) {
+        Label label = new Label(text);
+        label.setWrapText(true);
+        label.getStyleClass().add("financial-alert");
+        return label;
     }
 
     private static void row(GridPane details, int index, String name, String value) {
