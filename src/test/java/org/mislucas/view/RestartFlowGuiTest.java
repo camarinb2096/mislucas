@@ -17,6 +17,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -43,6 +44,7 @@ class RestartFlowGuiTest {
         AtomicReference<Throwable> failure = new AtomicReference<>();
         Platform.startup(() -> {
             try {
+                verifyWelcomeAndEmergency();
                 for (String phase : List.of("allocation", "card", "financing", "summary")) {
                     verifyPhase(phase, 900, 600, failure);
                 }
@@ -58,6 +60,49 @@ class RestartFlowGuiTest {
         if (failure.get() != null) {
             throw new AssertionError("JavaFX restart test failed", failure.get());
         }
+    }
+
+    private static void verifyWelcomeAndEmergency() {
+        Stage stage = new Stage();
+        WelcomeView welcome = new WelcomeView(() -> stage.getScene().setRoot(new StackPane(new SetupView(
+                new SetupController(game -> { })))));
+        stage.setScene(new Scene(welcome, 640, 480));
+        stage.show();
+        assertTrue(button(welcome, "Comenzar juego").isFocusTraversable());
+        action(stage, "Comenzar juego");
+        button(stage.getScene().getRoot(), "Empezar partida");
+
+        Game game = new Game(Scenario.TIGHT, Goal.HEADPHONES,
+                List.of(CardKind.EMERGENCY_1, CardKind.NEED, CardKind.WANT_1, CardKind.WANT_2,
+                        CardKind.WANT_3, CardKind.QUIET_WEEK, CardKind.EMERGENCY_2, CardKind.OPPORTUNITY));
+        WeeklyDashboardView dashboard = new WeeklyDashboardView(game, ignored -> { }, () -> { });
+        stage.getScene().setRoot(dashboard);
+        dashboard.applyCss();
+        dashboard.layout();
+        TextField spending = nodes(dashboard).stream().filter(node -> node instanceof TextField)
+                .map(node -> (TextField) node).filter(field -> field.getAccessibleText().startsWith("Para gastar"))
+                .findFirst().orElseThrow();
+        spending.setText("10000");
+        action(stage, "Confirmar reparto");
+        action(stage, "Pagar gasto fijo");
+        action(stage, "Descubrir tarjeta");
+        assertTrue(hasAlert(dashboard, "¡Emergencia!"));
+        action(stage, "Pagar gasto");
+        assertTrue(hasAlert(dashboard, "Atención: faltan"));
+        assertTrue(hasAlert(dashboard, "Faltante:"));
+        action(stage, "Una cuota sin interés");
+        assertTrue(hasAlert(dashboard, "Advertencia: tienes una deuda"));
+        action(stage, "Terminar semana");
+        action(stage, "Continuar");
+        assertFalse(hasAlert(dashboard, "¡Emergencia!"));
+        stage.close();
+    }
+
+    private static boolean hasAlert(Parent root, String text) {
+        return nodes(root).stream().filter(node -> node instanceof Label).map(node -> (Label) node)
+                .anyMatch(label -> label.getText().contains(text)
+                        && (label.getStyleClass().contains("financial-alert")
+                        || label.getStyleClass().contains("financial-warning")));
     }
 
     private static void verifyPhase(String phase, int width, int height, AtomicReference<Throwable> failure) {

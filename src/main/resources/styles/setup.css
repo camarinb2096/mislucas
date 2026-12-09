@@ -36,6 +36,22 @@
     -fx-text-fill: #a12828;
 }
 
+.financial-warning, .financial-alert {
+    -fx-text-fill: #762b15;
+    -fx-font-weight: bold;
+    -fx-background-color: #fff0dc;
+    -fx-background-radius: 6;
+    -fx-border-color: #a54b1d;
+    -fx-border-radius: 6;
+    -fx-padding: 8;
+}
+
+.financial-alert {
+    -fx-text-fill: #842222;
+    -fx-background-color: #ffeded;
+    -fx-border-color: #ad3434;
+}
+
 .allocation-hint {
     -fx-font-size: 13px;
 }
